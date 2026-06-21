@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>R 套件參考手冊</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0e0f14;
+    --surface:  #161820;
+    --card:     #1c1e28;
+    --border:   #272a38;
+    --border2:  #323649;
+    --text:     #e8eaf2;
+    --muted:    #7b7f96;
+    --dim:      #4a4e66;
+
+    --vis:    #3ecfb2;  --vis-bg:    #0d2e29;
+    --data:   #5b9cf6;  --data-bg:   #0d1e3a;
+    --stat:   #c97cf5;  --stat-bg:   #1e0d35;
+    --table:  #f5a623;  --table-bg:  #2e1e06;
+    --pkg:    #6bcb77;  --pkg-bg:    #0d2212;
+    --util:   #ff7b72;  --util-bg:   #2e0d0d;
+    --mk:     #79c0ff;  --mk-bg:     #0d1f30;
+  }
+
+  body {
+    font-family: 'Noto Serif TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 56px 48px 40px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, #0e0f14 0%, #131626 60%, #0e101e 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 360px; height: 360px;
+    background: radial-gradient(circle, rgba(62,207,178,.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: 30%;
+    width: 280px; height: 280px;
+    background: radial-gradient(circle, rgba(91,156,246,.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-inner { max-width: 1200px; margin: 0 auto; position: relative; }
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.15;
+    color: #fff;
+  }
+  header h1 span { color: var(--vis); }
+  header p {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .header-stats {
+    display: flex;
+    gap: 24px;
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: 999px;
+    padding: 6px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stat-pill strong { color: var(--text); font-weight: 700; }
+
+  /* ── CONTROLS ── */
+  .controls {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .search-box {
+    position: relative;
+  }
+  .search-box input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 11px 16px 11px 42px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .search-box input:focus { border-color: var(--vis); }
+  .search-box input::placeholder { color: var(--dim); }
+  .search-icon {
+    position: absolute;
+    left: 14px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--dim);
+    font-size: 16px;
+  }
+  .filter-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    border: 1px solid var(--border2);
+    background: var(--card);
+    color: var(--muted);
+    transition: all .15s;
+    user-select: none;
+  }
+  .chip:hover { border-color: var(--dim); color: var(--text); }
+  .chip.active { color: #000; font-weight: 600; }
+  .chip[data-cat="all"].active   { background: var(--text); border-color: var(--text); }
+  .chip[data-cat="vis"].active   { background: var(--vis); border-color: var(--vis); }
+  .chip[data-cat="data"].active  { background: var(--data); border-color: var(--data); }
+  .chip[data-cat="stat"].active  { background: var(--stat); border-color: var(--stat); }
+  .chip[data-cat="table"].active { background: var(--table); border-color: var(--table); }
+  .chip[data-cat="pkg"].active   { background: var(--pkg); border-color: var(--pkg); }
+  .chip[data-cat="util"].active  { background: var(--util); border-color: var(--util); }
+  .chip[data-cat="mk"].active    { background: var(--mk); border-color: var(--mk); }
+
+  /* ── GRID ── */
+  .main { max-width: 1200px; margin: 0 auto; padding: 32px 48px 64px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+  }
+
+  /* ── CARD ── */
+  .pkg-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color .2s, transform .15s;
+    display: flex;
+    flex-direction: column;
+  }
+  .pkg-card:hover {
+    border-color: var(--border2);
+    transform: translateY(-2px);
+  }
+  .pkg-card.hidden { display: none; }
+
+  .card-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .pkg-icon {
+    width: 38px; height: 38px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .card-meta { flex: 1; min-width: 0; }
+  .pkg-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.2;
+  }
+  .pkg-name a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .pkg-name a:hover { text-decoration: underline; }
+  .pkg-desc {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 3px;
+    line-height: 1.5;
+  }
+  .cat-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .card-body { padding: 14px 20px 18px; flex: 1; }
+  .fn-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
+  .fn-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .fn-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    color: #c9d1e8;
+    cursor: default;
+    transition: background .1s;
+  }
+  .fn-chip:hover { background: var(--border2); }
+  .fn-chip.is-data {
+    border-style: dashed;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .card-footer {
+    padding: 10px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--dim);
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .source-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--border2);
+  }
+
+  .no-results {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* category color maps */
+  .cat-vis   { --c: var(--vis);   --cb: var(--vis-bg); }
+  .cat-data  { --c: var(--data);  --cb: var(--data-bg); }
+  .cat-stat  { --c: var(--stat);  --cb: var(--stat-bg); }
+  .cat-table { --c: var(--table); --cb: var(--table-bg); }
+  .cat-pkg   { --c: var(--pkg);   --cb: var(--pkg-bg); }
+  .cat-util  { --c: var(--util);  --cb: var(--util-bg); }
+  .cat-mk    { --c: var(--mk);    --cb: var(--mk-bg); }
+
+  .pkg-card .pkg-icon   { background: var(--cb); color: var(--c); }
+  .pkg-card .cat-badge  { background: var(--cb); color: var(--c); }
+  .pkg-card:hover       { border-color: var(--c); }
+
+  /* ── scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  @media (max-width: 700px) {
+    header, .controls, .main { padding-left: 20px; padding-right: 20px; }
+    header h1 { font-size: 26px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <h1>R 套件<span>參考手冊</span></h1>
+    <p>次級資料分析與量化研究 · 全課堂檔案套件彙整</p>
+    <div class="header-stats">
+      <div class="stat-pill"><strong>20</strong> 套件</div>
+      <div class="stat-pill"><strong>13</strong> 來源檔案</div>
+      <div class="stat-pill"><strong>90+</strong> 函數</div>
+      <div class="stat-pill">📁 .R · .Rmd</div>
+    </div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="search-box">
+    <span class="search-icon">⌕</span>
+    <input type="text" id="searchInput" placeholder="搜尋套件名稱或函數..." autocomplete="off" spellcheck="false">
+  </div>
+  <div class="filter-chips">
+    <span class="chip active" data-cat="all">全部</span>
+    <span class="chip" data-cat="vis">🎨 視覺化</span>
+    <span class="chip" data-cat="data">📂 資料處理</span>
+    <span class="chip" data-cat="stat">📐 統計分析</span>
+    <span class="chip" data-cat="table">📋 表格輸出</span>
+    <span class="chip" data-cat="pkg">📦 套件管理</span>
+    <span class="chip" data-cat="util">🔧 工具輔助</span>
+    <span class="chip" data-cat="mk">📝 R Markdown</span>
+  </div>
+</div>
+
+<div class="main">
+  <div class="grid" id="pkgGrid">
+
+    <!-- ggplot2 -->
+    <div class="pkg-card cat-vis" data-cat="vis" data-name="ggplot2" data-fns="ggplot aes geom_point geom_histogram geom_boxplot geom_violin geom_bar geom_smooth geom_text geom_segment geom_errorbar geom_vline geom_hline geom_qq geom_qq_line geom_jitter stat_function facet_wrap labs theme theme_bw theme_minimal theme_classic coord_flip ggsave msleep economics">
+      <div class="card-header">
+        <div class="pkg-icon">🎨</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://ggplot2.tidyverse.org" target="_blank">ggplot2</a></div>
+          <div class="pkg-desc">基於 Grammar of Graphics 的資料視覺化套件，圖層式語法，涵蓋散佈圖、直方圖、箱型圖等全類型圖表</div>
+        </div>
+        <span class="cat-badge">視覺化</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 核心語法</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">ggplot()</span>
+          <span class="fn-chip">aes()</span>
+          <span class="fn-chip">+</span>
+        </div>
+        <div class="fn-label">▸ 幾何圖層 geom_*</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">geom_point()</span>
+          <span class="fn-chip">geom_histogram()</span>
+          <span class="fn-chip">geom_boxplot()</span>
+          <span class="fn-chip">geom_violin()</span>
+          <span class="fn-chip">geom_bar()</span>
+          <span class="fn-chip">geom_smooth()</span>
+          <span class="fn-chip">geom_text()</span>
+          <span class="fn-chip">geom_segment()</span>
+          <span class="fn-chip">geom_errorbar()</span>
+          <span class="fn-chip">geom_vline()</span>
+          <span class="fn-chip">geom_qq()</span>
+          <span class="fn-chip">geom_qq_line()</span>
+          <span class="fn-chip">geom_jitter()</span>
+          <span class="fn-chip">stat_function()</span>
+        </div>
+        <div class="fn-label">▸ 版面與標籤</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">facet_wrap()</span>
+          <span class="fn-chip">labs()</span>
+          <span class="fn-chip">theme()</span>
+          <span class="fn-chip">theme_bw()</span>
+          <span class="fn-chip">theme_minimal()</span>
+          <span class="fn-chip">theme_classic()</span>
+          <span class="fn-chip">coord_flip()</span>
+          <span class="fn-chip">ggsave()</span>
+        </div>
+        <div class="fn-label">▸ 內建資料集</div>
+        <div class="fn-chips">
+          <span class="fn-chip is-data">msleep</span>
+          <span class="fn-chip is-data">economics</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>20260310 · 20260317 · 20260331 · 20260407 · 20260428 · 20260505 · 20260512 · 0313量化 · 0317量化 · 0512作業 · 量化0519 · 量化0526</div>
+    </div>
+
+    <!-- haven -->
+    <div class="pkg-card cat-data" data-cat="data" data-name="haven" data-fns="read_sav read_dta write_sav">
+      <div class="card-header">
+        <div class="pkg-icon">📂</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://haven.tidyverse.org" target="_blank">haven</a></div>
+          <div class="pkg-desc">讀取與寫入 SPSS（.sav）、Stata（.dta）、SAS 等統計軟體格式，保留標籤與遺漏值設定</div>
+        </div>
+        <span class="cat-badge">資料處理</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 讀取</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">read_sav()</span>
+          <span class="fn-chip">read_dta()</span>
+        </div>
+        <div class="fn-label">▸ 寫入</div>
+        <div class="fn-chips">
+          <span class="fn-chip">write_sav()</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>20260317 · 20260331 · 20260428 · 0313量化 · 0317量化 · 0421作業 · 0428作業 · 0512作業 · 量化0519 · 量化0526</div>
+    </div>
+
+    <!-- dplyr -->
+    <div class="pkg-card cat-data" data-cat="data" data-name="dplyr" data-fns="mutate select case_when filter arrange group_by">
+      <div class="card-header">
+        <div class="pkg-icon">🔩</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://dplyr.tidyverse.org" target="_blank">dplyr</a></div>
+          <div class="pkg-desc">tidyverse 核心套件，提供直觀的資料操作動詞：新增欄位、選取欄位、條件重新編碼等</div>
+        </div>
+        <span class="cat-badge">資料處理</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 欄位操作</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">mutate()</span>
+          <span class="fn-chip">select()</span>
+          <span class="fn-chip">arrange()</span>
+        </div>
+        <div class="fn-label">▸ 條件邏輯</div>
+        <div class="fn-chips">
+          <span class="fn-chip">case_when()</span>
+          <span class="fn-chip">ifelse()</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>0313量化 · 0317量化 · 0421作業 · 0428作業 · 0512作業 · 量化0519 · 量化0526</div>
+    </div>
+
+    <!-- palmerpenguins -->
+    <div class="pkg-card cat-data" data-cat="data" data-name="palmerpenguins" data-fns="penguins penguins_raw">
+      <div class="card-header">
+        <div class="pkg-icon">🐧</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://allisonhorst.github.io/palmerpenguins/" target="_blank">palmerpenguins</a></div>
+          <div class="pkg-desc">南極帕默爾群島企鵝量測資料集，課堂練習主要資料來源，含品種、體重、鳥嘴尺寸等 8 個變項共 344 筆</div>
+        </div>
+        <span class="cat-badge">資料處理</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 資料集</div>
+        <div class="fn-chips">
+          <span class="fn-chip is-data">penguins</span>
+          <span class="fn-chip is-data">penguins_raw</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>20260310 · 20260317 · 20260324 · 20260331 · 20260407 · 20260428 · 20260505 · 20260512 · 20260519</div>
+    </div>
+
+    <!-- car -->
+    <div class="pkg-card cat-stat" data-cat="stat" data-name="car" data-fns="recode leveneTest vif Salaries Anova">
+      <div class="card-header">
+        <div class="pkg-icon">🚗</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://cran.r-project.org/package=car" target="_blank">car</a></div>
+          <div class="pkg-desc">Applied Regression 輔助套件，提供 Levene 變異量同質性檢定、VIF 共線性診斷、以及類別重新編碼工具</div>
+        </div>
+        <span class="cat-badge">統計分析</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 重新編碼</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">recode()</span>
+        </div>
+        <div class="fn-label">▸ 假設檢定</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">leveneTest()</span>
+        </div>
+        <div class="fn-label">▸ 迴歸診斷</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">vif()</span>
+          <span class="fn-chip">Anova()</span>
+        </div>
+        <div class="fn-label">▸ 內建資料集</div>
+        <div class="fn-chips">
+          <span class="fn-chip is-data">Salaries</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>20260331 · 20260505 · 20260512 · 20260526</div>
+    </div>
+
+    <!-- psych -->
+    <div class="pkg-card cat-stat" data-cat="stat" data-name="psych" data-fns="alpha principal fa describe">
+      <div class="card-header">
+        <div class="pkg-icon">🧠</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://cran.r-project.org/package=psych" target="_blank">psych</a></div>
+          <div class="pkg-desc">心理測量與量表分析套件，用於計算 Cronbach's α 信度，以及主成分分析（PCA）與因素分析</div>
+        </div>
+        <span class="cat-badge">統計分析</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 信效度</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">alpha()</span>
+        </div>
+        <div class="fn-label">▸ 因素分析</div>
+        <div class="fn-chips">
+          <span class="fn-chip">principal()</span>
+          <span class="fn-chip">fa()</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>0421量化作業 · 0428量化作業</div>
+    </div>
+
+    <!-- GGally -->
+    <div class="pkg-card cat-vis" data-cat="vis" data-name="GGally" data-fns="ggpairs ggcorr wrap barDiag">
+      <div class="card-header">
+        <div class="pkg-icon">🔮</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://ggobi.github.io/ggally/" target="_blank">GGally</a></div>
+          <div class="pkg-desc">ggplot2 延伸套件，最常用於 ggpairs() 繪製多變項散佈圖矩陣，同時顯示相關係數與分佈圖</div>
+        </div>
+        <span class="cat-badge">視覺化</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 相關矩陣圖</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">ggpairs()</span>
+          <span class="fn-chip">ggcorr()</span>
+        </div>
+        <div class="fn-label">▸ ggpairs 內部設定</div>
+        <div class="fn-chips">
+          <span class="fn-chip">wrap()</span>
+          <span class="fn-chip">"barDiag"</span>
+          <span class="fn-chip">"box_no_facet"</span>
+          <span class="fn-chip">diag / lower / upper</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>20260512 · 20260519 · 20260526</div>
+    </div>
+
+    <!-- broom -->
+    <div class="pkg-card cat-stat" data-cat="stat" data-name="broom" data-fns="tidy glance augment">
+      <div class="card-header">
+        <div class="pkg-icon">🧹</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://broom.tidymodels.org" target="_blank">broom</a></div>
+          <div class="pkg-desc">將模型物件（lm、TukeyHSD 等）的輸出整理為整齊的 data.frame，方便後續用 ggplot2 繪製</div>
+        </div>
+        <span class="cat-badge">統計分析</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 整理輸出</div>
+        <div class="fn-chips">
+          <span class="fn-chip">tidy()</span>
+          <span class="fn-chip">glance()</span>
+          <span class="fn-chip">augment()</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>20260505</div>
+    </div>
+
+    <!-- DescTools -->
+    <div class="pkg-card cat-stat" data-cat="stat" data-name="DescTools" data-fns="ScheffeTest PostHocTest">
+      <div class="card-header">
+        <div class="pkg-icon">📊</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://cran.r-project.org/package=DescTools" target="_blank">DescTools</a></div>
+          <div class="pkg-desc">描述統計工具箱，課堂中用於 Scheffé 事後檢定，適合各組樣本數不等的多重比較情境</div>
+        </div>
+        <span class="cat-badge">統計分析</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 事後檢定</div>
+        <div class="fn-chips">
+          <span class="fn-chip">ScheffeTest()</span>
+          <span class="fn-chip">PostHocTest()</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>20260505</div>
+    </div>
+
+    <!-- lm.beta -->
+    <div class="pkg-card cat-stat" data-cat="stat" data-name="lm.beta" data-fns="lm.beta standardized.coefficients">
+      <div class="card-header">
+        <div class="pkg-icon">β</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://cran.r-project.org/package=lm.beta" target="_blank">lm.beta</a></div>
+          <div class="pkg-desc">為 lm() 的迴歸模型計算標準化迴歸係數（Beta），消除單位差異，便於比較各自變項的相對重要性</div>
+        </div>
+        <span class="cat-badge">統計分析</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 標準化係數</div>
+        <div class="fn-chips">
+          <span class="fn-chip">lm.beta()</span>
+          <span class="fn-chip">$standardized.coefficients</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>0512量化作業 · 量化0519 · 量化0526</div>
+    </div>
+
+    <!-- stargazer -->
+    <div class="pkg-card cat-table" data-cat="table" data-name="stargazer" data-fns="stargazer type summary.stat covariate.labels omit keep dep.var.labels no.space single.row star.cutoffs digits out">
+      <div class="card-header">
+        <div class="pkg-icon">⭐</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://cran.r-project.org/package=stargazer" target="_blank">stargazer</a></div>
+          <div class="pkg-desc">一次整合多個迴歸模型或輸出描述統計表，支援 text / LaTeX / HTML 格式，學術論文常用</div>
+        </div>
+        <span class="cat-badge">表格輸出</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 主函數</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">stargazer()</span>
+        </div>
+        <div class="fn-label">▸ 常用參數</div>
+        <div class="fn-chips">
+          <span class="fn-chip">type = "text"</span>
+          <span class="fn-chip">type = "latex"</span>
+          <span class="fn-chip">summary.stat = c(...)</span>
+          <span class="fn-chip">covariate.labels</span>
+          <span class="fn-chip">dep.var.labels</span>
+          <span class="fn-chip">omit / keep</span>
+          <span class="fn-chip">no.space = T</span>
+          <span class="fn-chip">single.row = T</span>
+          <span class="fn-chip">star.cutoffs</span>
+          <span class="fn-chip">digits</span>
+          <span class="fn-chip">out = "file.txt"</span>
+          <span class="fn-chip">median = T</span>
+          <span class="fn-chip">iqr = T</span>
+          <span class="fn-chip">summary = FALSE</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>20260324 · 20260526 · 量化0519 · 量化0526</div>
+    </div>
+
+    <!-- gtsummary -->
+    <div class="pkg-card cat-table" data-cat="table" data-name="gtsummary" data-fns="tbl_summary add_overall set_gtsummary_theme theme_gtsummary_compact all_continuous by statistic type missing_text include">
+      <div class="card-header">
+        <div class="pkg-icon">📋</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://www.danieldsjoberg.com/gtsummary/" target="_blank">gtsummary</a></div>
+          <div class="pkg-desc">產生具出版品質的描述統計表，自動判斷變項類型，支援分組（by）、自訂統計量、遺漏值標籤</div>
+        </div>
+        <span class="cat-badge">表格輸出</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 主函數</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">tbl_summary()</span>
+          <span class="fn-chip">add_overall()</span>
+        </div>
+        <div class="fn-label">▸ 主題設定</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">set_gtsummary_theme()</span>
+          <span class="fn-chip">theme_gtsummary_compact()</span>
+        </div>
+        <div class="fn-label">▸ tbl_summary 常用參數</div>
+        <div class="fn-chips">
+          <span class="fn-chip">by =</span>
+          <span class="fn-chip">include =</span>
+          <span class="fn-chip">statistic =</span>
+          <span class="fn-chip">type =</span>
+          <span class="fn-chip">missing_text =</span>
+          <span class="fn-chip">all_continuous()</span>
+          <span class="fn-chip">"continuous2"</span>
+          <span class="fn-chip">"{mean} ({sd})"</span>
+          <span class="fn-chip">"{median} ({p25}, {p75})"</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>20260407 · 20260505</div>
+    </div>
+
+    <!-- flextable -->
+    <div class="pkg-card cat-table" data-cat="table" data-name="flextable" data-fns="flextable as_flextable wrap_flextable">
+      <div class="card-header">
+        <div class="pkg-icon">📐</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://ardata-fr.github.io/flextable-book/" target="_blank">flextable</a></div>
+          <div class="pkg-desc">將 table 物件或 data.frame 轉為格式化表格，可在 Word/PowerPoint 文件中正確顯示（stargazer latex 表格在 Word 中無法顯示，flextable 可解決此問題）</div>
+        </div>
+        <span class="cat-badge">表格輸出</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 建立表格</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">flextable()</span>
+          <span class="fn-chip">as_flextable()</span>
+        </div>
+        <div class="fn-label">▸ 與 patchwork 整合</div>
+        <div class="fn-chips">
+          <span class="fn-chip">wrap_flextable()</span>
+          <span class="fn-chip">just = "center"</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>20260331 · 20260407</div>
+    </div>
+
+    <!-- patchwork -->
+    <div class="pkg-card cat-vis" data-cat="vis" data-name="patchwork" data-fns="+ / wrap_table wrap_flextable plot_layout">
+      <div class="card-header">
+        <div class="pkg-icon">🧩</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://patchwork.data-imaginist.com" target="_blank">patchwork</a></div>
+          <div class="pkg-desc">使用直覺的 + 與 / 運算子，將多個 ggplot2 圖表（及表格）組合排列於同一版面</div>
+        </div>
+        <span class="cat-badge">視覺化</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 排版運算子</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">g1 + g2  （左右）</span>
+          <span class="fn-chip">g1 / g2  （上下）</span>
+        </div>
+        <div class="fn-label">▸ 整合表格</div>
+        <div class="fn-chips">
+          <span class="fn-chip">wrap_table()</span>
+          <span class="fn-chip">wrap_flextable()</span>
+          <span class="fn-chip">plot_layout()</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>20260331 · 20260407</div>
+    </div>
+
+    <!-- showtext -->
+    <div class="pkg-card cat-util" data-cat="util" data-name="showtext" data-fns="showtext_auto showtext_begin showtext_end font_add">
+      <div class="card-header">
+        <div class="pkg-icon">字</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://cran.r-project.org/package=showtext" target="_blank">showtext</a></div>
+          <div class="pkg-desc">在 Mac 系統的 ggplot2 圖表中正確顯示中文（以及日文、韓文）字體，僅需呼叫一次 showtext_auto() 即可啟用</div>
+        </div>
+        <span class="cat-badge">工具輔助</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 啟用中文</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">showtext_auto()</span>
+        </div>
+        <div class="fn-label">▸ 其他功能</div>
+        <div class="fn-chips">
+          <span class="fn-chip">showtext_begin()</span>
+          <span class="fn-chip">showtext_end()</span>
+          <span class="fn-chip">font_add()</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>20260317 · 20260331 · 20260407 · 20260428 · 20260505</div>
+    </div>
+
+    <!-- pacman -->
+    <div class="pkg-card cat-pkg" data-cat="pkg" data-name="pacman" data-fns="p_load p_install p_unload">
+      <div class="card-header">
+        <div class="pkg-icon">👾</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://cran.r-project.org/package=pacman" target="_blank">pacman</a></div>
+          <div class="pkg-desc">套件管理工具，p_load() 可一次載入多個套件，若尚未安裝則自動安裝後再載入，取代多行 install.packages + library</div>
+        </div>
+        <span class="cat-badge">套件管理</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 核心功能</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">p_load()</span>
+        </div>
+        <div class="fn-label">▸ 其他功能</div>
+        <div class="fn-chips">
+          <span class="fn-chip">p_install()</span>
+          <span class="fn-chip">p_unload()</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>0421量化作業 · 0428量化作業 · 0512量化作業 · 量化0519 · 量化0526</div>
+    </div>
+
+    <!-- questionr -->
+    <div class="pkg-card cat-util" data-cat="util" data-name="questionr" data-fns="freq irec wtd.table">
+      <div class="card-header">
+        <div class="pkg-icon">❓</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://juba.github.io/questionr/" target="_blank">questionr</a></div>
+          <div class="pkg-desc">問卷資料分析輔助工具，提供次數分配、加權計算等功能，透過 pacman 的 p_load 載入</div>
+        </div>
+        <span class="cat-badge">工具輔助</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 次數統計</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">freq()</span>
+          <span class="fn-chip">wtd.table()</span>
+        </div>
+        <div class="fn-label">▸ 重新編碼</div>
+        <div class="fn-chips">
+          <span class="fn-chip">irec()</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>0421量化作業 · 0428量化作業</div>
+    </div>
+
+    <!-- labelled -->
+    <div class="pkg-card cat-data" data-cat="data" data-name="labelled" data-fns="val_labels var_label to_factor remove_labels">
+      <div class="card-header">
+        <div class="pkg-icon">🏷</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://larmarange.github.io/labelled/" target="_blank">labelled</a></div>
+          <div class="pkg-desc">處理 SPSS/Stata 讀入資料的變項標籤與值標籤，保留或轉換問卷原始標籤資訊</div>
+        </div>
+        <span class="cat-badge">資料處理</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 標籤操作</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">val_labels()</span>
+          <span class="fn-chip">var_label()</span>
+        </div>
+        <div class="fn-label">▸ 轉換</div>
+        <div class="fn-chips">
+          <span class="fn-chip">to_factor()</span>
+          <span class="fn-chip">remove_labels()</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>0313量化</div>
+    </div>
+
+    <!-- knitr -->
+    <div class="pkg-card cat-mk" data-cat="mk" data-name="knitr" data-fns="opts_chunk$set include_graphics knit kable">
+      <div class="card-header">
+        <div class="pkg-icon">📝</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://yihui.org/knitr/" target="_blank">knitr</a></div>
+          <div class="pkg-desc">R Markdown 的核心引擎，控制程式碼區塊（chunk）的輸出設定，以及在文件中插入圖片</div>
+        </div>
+        <span class="cat-badge">R Markdown</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ Chunk 設定</div>
+        <div class="fn-chips" style="margin-bottom:8px">
+          <span class="fn-chip">opts_chunk$set(echo=T)</span>
+          <span class="fn-chip">out.width = "70%"</span>
+          <span class="fn-chip">fig.align = "center"</span>
+          <span class="fn-chip">results = 'asis'</span>
+          <span class="fn-chip">fig.showtext = TRUE</span>
+          <span class="fn-chip">eval = FALSE</span>
+          <span class="fn-chip">include = FALSE</span>
+          <span class="fn-chip">echo = FALSE</span>
+          <span class="fn-chip">warning = FALSE</span>
+          <span class="fn-chip">cache = F</span>
+        </div>
+        <div class="fn-label">▸ 插入圖片</div>
+        <div class="fn-chips">
+          <span class="fn-chip">include_graphics()</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>20260324 · 20260331 · 20260407 · 20260428 · 20260505 · 20260512 · 20260519 · 20260526</div>
+    </div>
+
+    <!-- BiocManager -->
+    <div class="pkg-card cat-pkg" data-cat="pkg" data-name="BiocManager" data-fns="install available">
+      <div class="card-header">
+        <div class="pkg-icon">🧬</div>
+        <div class="card-meta">
+          <div class="pkg-name"><a href="https://cran.r-project.org/package=BiocManager" target="_blank">BiocManager</a></div>
+          <div class="pkg-desc">Bioconductor 套件管理工具，用於安裝生物資訊相關套件，課堂中出現於套件安裝清單</div>
+        </div>
+        <span class="cat-badge">套件管理</span>
+      </div>
+      <div class="card-body">
+        <div class="fn-label">▸ 安裝管理</div>
+        <div class="fn-chips">
+          <span class="fn-chip">BiocManager::install()</span>
+          <span class="fn-chip">BiocManager::available()</span>
+        </div>
+      </div>
+      <div class="card-footer"><span class="source-dot"></span>量化0519</div>
+    </div>
+
+    <div class="no-results" id="noResults" style="display:none">
+      沒有符合條件的套件 · 試試其他關鍵字
+    </div>
+
+  </div><!-- /grid -->
+</div><!-- /main -->
+
+<script>
+const cards = document.querySelectorAll('.pkg-card');
+const searchInput = document.getElementById('searchInput');
+const chips = document.querySelectorAll('.chip');
+const noResults = document.getElementById('noResults');
+let activeCategory = 'all';
+
+function filterCards() {
+  const q = searchInput.value.toLowerCase().trim();
+  let visible = 0;
+  cards.forEach(card => {
+    const name = card.dataset.name.toLowerCase();
+    const fns = (card.dataset.fns || '').toLowerCase();
+    const cat = card.dataset.cat;
+    const textMatch = !q || name.includes(q) || fns.includes(q);
+    const catMatch = activeCategory === 'all' || cat === activeCategory;
+    if (textMatch && catMatch) {
+      card.classList.remove('hidden');
+      visible++;
+    } else {
+      card.classList.add('hidden');
+    }
+  });
+  noResults.style.display = visible === 0 ? 'block' : 'none';
+}
+
+searchInput.addEventListener('input', filterCards);
+
+chips.forEach(chip => {
+  chip.addEventListener('click', () => {
+    chips.forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    activeCategory = chip.dataset.cat;
+    filterCards();
+  });
+});
+</script>
+</body>
+</html>
